@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import typer
 
-from cli.chunk_cmd import app as chunk_app
-from cli.triage_cmd import app as triage_app
+from fema_pipeline.chunking.chunking_service import process_pdf
+from fema_pipeline.config import load_config
+from fema_pipeline.db import open_connection, run_migrations
 
 app = typer.Typer(
     name="fema",
@@ -11,5 +14,50 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 
-app.add_typer(chunk_app, name="chunk")
-app.add_typer(triage_app, name="triage")
+
+@app.command()
+def chunk(
+    pdf_path: Path = typer.Argument(..., help="Path to the PDF file to chunk."),
+    config_path: Path = typer.Option(None, "--config", "-c", help="Path to config.yaml."),
+) -> None:
+    """Extract and chunk a single PDF into the pipeline database."""
+    if not pdf_path.exists():
+        typer.echo(f"Error: file not found: {pdf_path}", err=True)
+        raise typer.Exit(1)
+
+    config = load_config(config_path)
+    conn = open_connection(config.database_path)
+    run_migrations(conn)
+
+    typer.echo(f"Processing: {pdf_path.name}")
+    inserted = process_pdf(pdf_path, config, conn)
+
+    if inserted == 0:
+        typer.echo(f"Skipped: {pdf_path.name} is already in the database.")
+    else:
+        typer.echo(f"Done: inserted {inserted} chunks from {pdf_path.name}.")
+
+
+@app.command()
+def triage(
+    config_path: Path = typer.Option(None, "--config", "-c", help="Path to config.yaml."),
+    verbose: bool = typer.Option(False, "--verbose", "-v", help="Enable debug logging."),
+) -> None:
+    """Run LLM triage on all unprocessed chunks in the database."""
+    import asyncio
+    import logging
+
+    from fema_pipeline.triage import run_triage
+
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+    )
+
+    config = load_config(config_path)
+    conn = open_connection(config.database_path)
+    run_migrations(conn)
+
+    typer.echo(f"Running triage with model={config.triage_model}, concurrency={config.max_concurrent}")
+    total, relevant = asyncio.run(run_triage(config, conn))
+    typer.echo(f"Triage complete: {relevant}/{total} chunks marked relevant.")

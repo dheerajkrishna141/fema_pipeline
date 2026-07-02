@@ -5,6 +5,6 @@ pipeline:
   database_path: "data/pipeline.db"
 
 triage:
-  model: "claude-haiku-3-5"
+  model: "gpt-4o-mini"
   max_concurrent: 10
   max_retries: 3

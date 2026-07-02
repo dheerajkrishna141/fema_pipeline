@@ -15,3 +15,15 @@ nlp:
     deontic: 1.0
     cross_reference: 2.0
     jurisdiction: 2.0
+  normalization_ceilings:
+    conditionality: 5.0
+    deontic: 3.0
+    cross_reference: 6.0
+    jurisdiction: 6.0
+  composite_weights:
+    conditionality: 0.35
+    deontic: 0.20
+    cross_reference: 0.25
+    jurisdiction: 0.20
+  composite_discard_threshold: 0.15
+  composite_scorer_flag_threshold: 0.40

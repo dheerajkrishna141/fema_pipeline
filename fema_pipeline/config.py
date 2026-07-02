@@ -19,6 +19,8 @@ def load_config(config_path: Path | None = None) -> PipelineConfig:
     triage = raw["triage"]
 
     nlp = raw["nlp"]
+    ceilings = nlp["normalization_ceilings"]
+    weights = nlp["composite_weights"]
 
     return PipelineConfig(
         chunk_size_tokens=pipeline["chunk_size_tokens"],
@@ -32,4 +34,14 @@ def load_config(config_path: Path | None = None) -> PipelineConfig:
         nlp_deontic_threshold=nlp["thresholds"]["deontic"],
         nlp_cross_reference_threshold=nlp["thresholds"]["cross_reference"],
         nlp_jurisdiction_threshold=nlp["thresholds"]["jurisdiction"],
+        nlp_ceil_conditionality=ceilings["conditionality"],
+        nlp_ceil_deontic=ceilings["deontic"],
+        nlp_ceil_cross_reference=ceilings["cross_reference"],
+        nlp_ceil_jurisdiction=ceilings["jurisdiction"],
+        nlp_weight_conditionality=weights["conditionality"],
+        nlp_weight_deontic=weights["deontic"],
+        nlp_weight_cross_reference=weights["cross_reference"],
+        nlp_weight_jurisdiction=weights["jurisdiction"],
+        nlp_composite_discard_threshold=nlp["composite_discard_threshold"],
+        nlp_composite_scorer_flag_threshold=nlp["composite_scorer_flag_threshold"],
     )

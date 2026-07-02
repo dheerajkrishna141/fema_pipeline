@@ -45,3 +45,13 @@ class PipelineConfig:
     nlp_deontic_threshold: float
     nlp_cross_reference_threshold: float
     nlp_jurisdiction_threshold: float
+    nlp_ceil_conditionality: float
+    nlp_ceil_deontic: float
+    nlp_ceil_cross_reference: float
+    nlp_ceil_jurisdiction: float
+    nlp_weight_conditionality: float
+    nlp_weight_deontic: float
+    nlp_weight_cross_reference: float
+    nlp_weight_jurisdiction: float
+    nlp_composite_discard_threshold: float
+    nlp_composite_scorer_flag_threshold: float

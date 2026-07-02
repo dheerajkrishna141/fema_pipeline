@@ -66,9 +66,17 @@ def triage(
 @app.command()
 def nlp(
     config_path: Path = typer.Option(None, "--config", "-c", help="Path to config.yaml."),
+    verbose: bool = typer.Option(False, "--verbose", "-v", help="Enable debug logging."),
 ) -> None:
     """Run NLP scoring on all triage-relevant, unscored chunks."""
+    import logging
+
     from fema_pipeline.nlp.nlp_service import run_nlp
+
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+    )
 
     config = load_config(config_path)
     conn = open_connection(config.database_path)

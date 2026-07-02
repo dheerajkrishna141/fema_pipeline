@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import logging
 import sqlite3
 
 import spacy
 
 from fema_pipeline.db import nlp_repository
+
+log = logging.getLogger(__name__)
 from fema_pipeline.models import NlpResult, PipelineConfig
 from fema_pipeline.nlp import (
     conditionality_scorer,
@@ -50,19 +53,28 @@ def run_nlp(config: PipelineConfig, conn: sqlite3.Connection) -> dict[str, dict[
     for scorer_name, _ in _SCORERS:
         threshold = _threshold(scorer_name, config)
         chunk_ids = nlp_repository.get_unscored_relevant_chunk_ids(conn, scorer_name)
+        log.info("scorer=%s threshold=%.2f chunks_to_score=%d", scorer_name, threshold, len(chunk_ids))
 
         for chunk_id in chunk_ids:
             text = nlp_repository.get_chunk_text_by_id(conn, chunk_id)
             raw_score, detail = _score_chunk(scorer_name, text, nlp)
+            flagged = raw_score >= threshold
+            log.debug(
+                "scorer=%s chunk_id=%d score=%.3f flagged=%s",
+                scorer_name, chunk_id, raw_score, flagged,
+            )
             nlp_repository.insert_nlp_result(
                 conn,
                 NlpResult(
                     chunk_id=chunk_id,
                     scorer=scorer_name,
                     score=raw_score,
-                    flagged=raw_score >= threshold,
+                    flagged=flagged,
                     detail=detail,
                 ),
             )
 
-    return nlp_repository.get_nlp_stats(conn)
+    stats = nlp_repository.get_nlp_stats(conn)
+    for scorer_name, counts in stats.items():
+        log.info("scorer=%s flagged=%d/%d", scorer_name, counts["flagged"], counts["total"])
+    return stats

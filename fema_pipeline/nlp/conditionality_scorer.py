@@ -28,7 +28,9 @@ def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
 
         depth = 0
         ancestor = token
-        while ancestor.head is not ancestor:
+        seen: set[int] = set()
+        while ancestor.head is not ancestor and ancestor.i not in seen:
+            seen.add(ancestor.i)
             depth += 1
             ancestor = ancestor.head
         max_depth = max(max_depth, depth)

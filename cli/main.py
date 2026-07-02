@@ -61,3 +61,21 @@ def triage(
     typer.echo(f"Running triage with model={config.triage_model}, concurrency={config.max_concurrent}")
     total, relevant = asyncio.run(run_triage(config, conn))
     typer.echo(f"Triage complete: {relevant}/{total} chunks marked relevant.")
+
+
+@app.command()
+def nlp(
+    config_path: Path = typer.Option(None, "--config", "-c", help="Path to config.yaml."),
+) -> None:
+    """Run NLP scoring on all triage-relevant, unscored chunks."""
+    from fema_pipeline.nlp.nlp_service import run_nlp
+
+    config = load_config(config_path)
+    conn = open_connection(config.database_path)
+    run_migrations(conn)
+
+    typer.echo("Running NLP scoring pass...")
+    stats = run_nlp(config, conn)
+
+    for scorer_name, counts in stats.items():
+        typer.echo(f"  {scorer_name}: {counts['flagged']}/{counts['total']} chunks flagged")

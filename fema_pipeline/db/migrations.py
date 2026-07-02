@@ -34,5 +34,17 @@ def run_migrations(conn: sqlite3.Connection) -> None:
 
         CREATE UNIQUE INDEX IF NOT EXISTS idx_triage_chunk_id
             ON triage_results (chunk_id);
+
+        CREATE TABLE IF NOT EXISTS nlp_results (
+            id       INTEGER PRIMARY KEY AUTOINCREMENT,
+            chunk_id INTEGER NOT NULL REFERENCES chunks(id) ON DELETE CASCADE,
+            scorer   TEXT    NOT NULL,
+            score    REAL    NOT NULL,
+            flagged  INTEGER NOT NULL CHECK (flagged IN (0, 1)),
+            detail   TEXT
+        );
+
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_nlp_chunk_scorer
+            ON nlp_results (chunk_id, scorer);
     """)
     conn.commit()

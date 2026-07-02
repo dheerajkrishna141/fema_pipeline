@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Quick sanity check for spaCy and all 4 scorers against a sample sentence."""
+"""Quick sanity check for spaCy, all 4 scorers, and composite scorer against a sample sentence."""
 from __future__ import annotations
 
 import logging
@@ -8,7 +8,9 @@ logging.basicConfig(level=logging.DEBUG, format="%(asctime)s %(levelname)s %(mes
 
 import spacy
 
+from fema_pipeline.config import load_config
 from fema_pipeline.nlp import (
+    composite_scorer,
     conditionality_scorer,
     cross_reference_scorer,
     deontic_scorer,
@@ -33,14 +35,25 @@ print(f"Loaded. Pipes: {nlp.pipe_names}")
 jurisdiction_scorer.build_nlp(nlp)
 print(f"After EntityRuler: {nlp.pipe_names}\n")
 
-score, detail = conditionality_scorer.score(SAMPLE, nlp)
-print(f"[conditionality] score={score:.3f}  detail={detail}\n")
+cond_score, detail = conditionality_scorer.score(SAMPLE, nlp)
+print(f"[conditionality]  score={cond_score:.3f}  detail={detail}\n")
 
-score, detail = deontic_scorer.score(SAMPLE, nlp)
-print(f"[deontic]        score={score:.3f}  detail={detail}\n")
+deon_score, detail = deontic_scorer.score(SAMPLE, nlp)
+print(f"[deontic]         score={deon_score:.3f}  detail={detail}\n")
 
-score, detail = cross_reference_scorer.score(SAMPLE)
-print(f"[cross_reference] score={score:.3f}  detail={detail}\n")
+xref_score, detail = cross_reference_scorer.score(SAMPLE)
+print(f"[cross_reference] score={xref_score:.3f}  detail={detail}\n")
 
-score, detail = jurisdiction_scorer.score(SAMPLE, nlp)
-print(f"[jurisdiction]   score={score:.3f}  detail={detail}\n")
+juris_score, detail = jurisdiction_scorer.score(SAMPLE, nlp)
+print(f"[jurisdiction]    score={juris_score:.3f}  detail={detail}\n")
+
+config = load_config()
+raw_scores = {
+    conditionality_scorer.SCORER_NAME: cond_score,
+    deontic_scorer.SCORER_NAME: deon_score,
+    cross_reference_scorer.SCORER_NAME: xref_score,
+    jurisdiction_scorer.SCORER_NAME: juris_score,
+}
+composite, detail = composite_scorer.score(raw_scores, config)
+flagged = composite >= config.nlp_composite_discard_threshold
+print(f"[composite]      score={composite:.4f}  flagged={flagged}  detail={detail}\n")

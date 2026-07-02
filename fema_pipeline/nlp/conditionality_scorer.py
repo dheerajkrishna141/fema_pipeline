@@ -14,6 +14,7 @@ _TRIGGER_LEMMAS = {
 }
 
 _SCORER_NAME = "conditionality"
+_CAP = 5.0
 
 
 def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
@@ -35,9 +36,10 @@ def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
             ancestor = ancestor.head
         max_depth = max(max_depth, depth)
 
-    score = min((trigger_count * 1.0) + (max_depth * 0.3), 5.0)
-    detail = {"trigger_count": trigger_count, "max_depth": max_depth, "triggers": triggers_found}
-    log.debug("conditionality: trigger_count=%d max_depth=%d triggers=%s score=%.3f", trigger_count, max_depth, triggers_found, score)
+    raw = (trigger_count * 1.0) + (max_depth * 0.3)
+    score = min(raw, _CAP)
+    detail = {"trigger_count": trigger_count, "max_depth": max_depth, "triggers": triggers_found, "raw": raw, "cap": _CAP}
+    log.debug("conditionality: trigger_count=%d max_depth=%d triggers=%s raw=%.3f score=%.3f", trigger_count, max_depth, triggers_found, raw, score)
     return score, detail
 
 

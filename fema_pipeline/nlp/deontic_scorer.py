@@ -24,6 +24,7 @@ _PHRASE_WEIGHTS: list[tuple[str, float]] = [
 ]
 
 _SCORER_NAME = "deontic"
+_CAP = 3.0
 
 
 def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
@@ -46,9 +47,10 @@ def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
             total_weight += weight * count
             modal_hits[phrase] = count
 
-    score = total_weight / sentence_count
-    detail = {"modal_hits": modal_hits, "total_weight": total_weight, "sentence_count": sentence_count}
-    log.debug("deontic: modal_hits=%s total_weight=%.2f sentence_count=%d score=%.3f", modal_hits, total_weight, sentence_count, score)
+    raw = total_weight / sentence_count
+    score = min(raw, _CAP)
+    detail = {"modal_hits": modal_hits, "total_weight": total_weight, "sentence_count": sentence_count, "raw": raw, "cap": _CAP}
+    log.debug("deontic: modal_hits=%s total_weight=%.2f sentence_count=%d raw=%.3f score=%.3f", modal_hits, total_weight, sentence_count, raw, score)
     return score, detail
 
 

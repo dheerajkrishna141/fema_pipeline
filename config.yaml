@@ -1,0 +1,10 @@
+pipeline:
+  chunk_size_tokens: 512
+  overlap_tokens: 102
+  input_dir: "data/input"
+  database_path: "data/pipeline.db"
+
+triage:
+  model: "claude-haiku-3-5"
+  max_concurrent: 10
+  max_retries: 3

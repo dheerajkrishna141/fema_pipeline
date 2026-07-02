@@ -1,0 +1,44 @@
+from __future__ import annotations
+
+import json
+
+import spacy
+from spacy.tokens import Doc
+
+_TRIGGER_LEMMAS = {
+    "if", "unless", "until", "although", "though", "whereas",
+    "provided", "notwithstanding", "except", "whether",
+}
+
+_SCORER_NAME = "conditionality"
+
+
+def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
+    trigger_count = 0
+    max_depth = 0
+    triggers_found: list[str] = []
+
+    for token in doc:
+        if token.dep_ == "mark" and token.lemma_.lower() in _TRIGGER_LEMMAS:
+            trigger_count += 1
+            triggers_found.append(token.text.lower())
+
+        depth = 0
+        ancestor = token
+        while ancestor.head is not ancestor:
+            depth += 1
+            ancestor = ancestor.head
+        max_depth = max(max_depth, depth)
+
+    score = min((trigger_count * 1.0) + (max_depth * 0.3), 5.0)
+    detail = {"trigger_count": trigger_count, "max_depth": max_depth, "triggers": triggers_found}
+    return score, detail
+
+
+def score(text: str, nlp: spacy.language.Language) -> tuple[float, str]:
+    doc = nlp(text)
+    raw_score, detail = _score_doc(doc)
+    return raw_score, json.dumps(detail)
+
+
+SCORER_NAME = _SCORER_NAME

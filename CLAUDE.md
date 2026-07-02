@@ -7,7 +7,7 @@ A multi-stage Python pipeline for processing FEMA regulatory PDF documents to id
 ### Pipeline Stages
 1. **Chunking** — Extract text from PDFs and split into 512-token overlapping chunks with metadata
 2. **LLM Triage** — Async binary classification to discard irrelevant chunks (index, preface, TOC, etc.)
-3. **NLP Engine** *(future)* — Syntactic scoring for 4 vulnerability classes
+3. **NLP Engine** — Syntactic scoring for 4 vulnerability classes (triage-relevant chunks only)
 4. **LLM Classification** *(future)* — Semantic classification for remaining 2 vulnerability classes
 
 ### Six Vulnerability Classes
@@ -91,15 +91,19 @@ fema_pipeline/
 │   │   ├── token_counter.py     # tiktoken wrapper → count_tokens()
 │   │   ├── text_splitter.py     # token-bounded overlapping splitter
 │   │   └── chunking_service.py  # orchestrates chunking for one PDF
-│   └── triage/
-│       ├── prompts.py           # system prompt + make_user_prompt()
-│       ├── llm_client.py        # async LiteLLM wrapper with retry
-│       ├── triage_classifier.py # parses LLM response → TriageResult
-│       └── triage_service.py    # async semaphore orchestrator
+│   ├── triage/
+│   │   ├── prompts.py           # system prompt + make_user_prompt()
+│   │   ├── llm_client.py        # async LiteLLM wrapper with retry
+│   │   ├── triage_classifier.py # parses LLM response → TriageResult
+│   │   └── triage_service.py    # async semaphore orchestrator
+│   └── nlp/
+│       ├── conditionality_scorer.py  # spaCy mark dep parse scorer
+│       ├── deontic_scorer.py         # modal POS tag weighted scorer
+│       ├── cross_reference_scorer.py # regex external/internal ref scorer
+│       ├── jurisdiction_scorer.py    # EntityRuler tier-proximity scorer
+│       └── nlp_service.py            # orchestrates all scorers, persists NlpResult
 └── cli/
-    ├── main.py             # typer app, registers sub-commands
-    ├── chunk_cmd.py        # `fema chunk <pdf>` → calls chunking_service
-    └── triage_cmd.py       # `fema triage` → calls triage_service
+    └── main.py             # typer app: chunk / triage / nlp commands
 ```
 
 ### SQLite Schema
@@ -112,6 +116,11 @@ Two tables. The schema is owned by `db/migrations.py` and nowhere else.
 **`triage_results`** — populated by Step 2, one row per chunk after triage
 - `id`, `chunk_id` (FK → chunks.id), `is_relevant` (0/1), `model_used`, `triage_timestamp`, `raw_response`
 - Unique index on `chunk_id` — enforces one triage result per chunk
+
+**`nlp_results`** — populated by Step 3, one row per chunk per scorer
+- `id`, `chunk_id` (FK → chunks.id), `scorer` (text enum), `score` (real), `flagged` (0/1), `detail` (JSON blob)
+- Unique index on `(chunk_id, scorer)` — enforces one score per scorer per chunk
+- Only chunks where `triage_results.is_relevant = 1` are scored
 
 ### Resumability Invariant
 A chunk is "processed" if and only if a row exists in `triage_results` with `chunk_id = chunks.id`. No status column. No state machine. The LEFT JOIN / WHERE NULL query in `triage_repository.get_unprocessed_chunk_ids` is the sole mechanism for resumability.
@@ -146,9 +155,16 @@ pipeline:
   database_path: "data/pipeline.db"
 
 triage:
-  model: "claude-haiku-3-5"
+  model: "gpt-4o-mini"
   max_concurrent: 10
   max_retries: 3
+
+nlp:
+  thresholds:
+    conditionality: 2.0
+    deontic: 1.0
+    cross_reference: 2.0
+    jurisdiction: 2.0
 ```
 
 ---
@@ -173,6 +189,7 @@ Commit after each logical unit of work:
 4. Chunking layer (extractor, splitter, service)
 5. Triage layer (prompts, client, classifier, service)
 6. CLI layer
-7. Export utilities
+7. NLP layer (scorers, service)
+8. Export utilities
 
 Each commit message must describe the WHY, not the what.

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+import logging
 
 import spacy
 from spacy.tokens import Doc
+
+log = logging.getLogger(__name__)
 
 _TRIGGER_LEMMAS = {
     "if", "unless", "until", "although", "though", "whereas",
@@ -32,6 +35,7 @@ def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
 
     score = min((trigger_count * 1.0) + (max_depth * 0.3), 5.0)
     detail = {"trigger_count": trigger_count, "max_depth": max_depth, "triggers": triggers_found}
+    log.debug("conditionality: trigger_count=%d max_depth=%d triggers=%s score=%.3f", trigger_count, max_depth, triggers_found, score)
     return score, detail
 
 

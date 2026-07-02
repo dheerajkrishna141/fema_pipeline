@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+import logging
 
 import spacy
 from spacy.tokens import Doc
+
+log = logging.getLogger(__name__)
 
 _MODAL_WEIGHTS: dict[str, float] = {
     "shall": 1.0,
@@ -45,6 +48,7 @@ def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
 
     score = total_weight / sentence_count
     detail = {"modal_hits": modal_hits, "total_weight": total_weight, "sentence_count": sentence_count}
+    log.debug("deontic: modal_hits=%s total_weight=%.2f sentence_count=%d score=%.3f", modal_hits, total_weight, sentence_count, score)
     return score, detail
 
 

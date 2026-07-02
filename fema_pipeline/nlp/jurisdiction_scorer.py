@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import json
+import logging
 
 import spacy
+
+log = logging.getLogger(__name__)
 from spacy.language import Language
 from spacy.tokens import Doc
 
@@ -68,6 +71,7 @@ def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
     # Score rises sharply when multiple jurisdiction tiers appear together
     score = float(distinct_tier_count * (distinct_tier_count - 1))
     detail = {"tiers": sorted(tiers_found), "entities": entities_found}
+    log.debug("jurisdiction: tiers=%s entities=%s distinct_tiers=%d score=%.3f", sorted(tiers_found), entities_found, distinct_tier_count, score)
     return score, detail
 
 

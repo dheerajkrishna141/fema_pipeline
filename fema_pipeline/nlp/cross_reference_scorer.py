@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
+
+log = logging.getLogger(__name__)
 
 _EXTERNAL_PATTERN = re.compile(
     r"(?:"
@@ -37,6 +40,7 @@ def score(text: str) -> tuple[float, str]:
         "external": external_matches,
         "internal": [m.strip() for m in internal_matches],
     }
+    log.debug("cross_reference: external=%s internal=%s score=%.3f", external_matches, [m.strip() for m in internal_matches], raw_score)
     return raw_score, json.dumps(detail)
 
 

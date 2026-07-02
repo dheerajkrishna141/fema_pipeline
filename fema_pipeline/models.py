@@ -23,6 +23,15 @@ class TriageResult:
     raw_response: str
 
 
+@dataclass
+class NlpResult:
+    chunk_id: int
+    scorer: str
+    score: float
+    flagged: bool
+    detail: str | None = None
+
+
 @dataclass(frozen=True)
 class PipelineConfig:
     chunk_size_tokens: int
@@ -32,3 +41,7 @@ class PipelineConfig:
     triage_model: str
     max_concurrent: int
     max_retries: int
+    nlp_conditionality_threshold: float
+    nlp_deontic_threshold: float
+    nlp_cross_reference_threshold: float
+    nlp_jurisdiction_threshold: float

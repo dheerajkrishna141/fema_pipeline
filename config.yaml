@@ -8,3 +8,10 @@ triage:
   model: "gpt-4o-mini"
   max_concurrent: 10
   max_retries: 3
+
+nlp:
+  thresholds:
+    conditionality: 2.0
+    deontic: 1.0
+    cross_reference: 2.0
+    jurisdiction: 2.0

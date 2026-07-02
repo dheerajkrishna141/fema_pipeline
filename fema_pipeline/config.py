@@ -18,6 +18,8 @@ def load_config(config_path: Path | None = None) -> PipelineConfig:
     pipeline = raw["pipeline"]
     triage = raw["triage"]
 
+    nlp = raw["nlp"]
+
     return PipelineConfig(
         chunk_size_tokens=pipeline["chunk_size_tokens"],
         overlap_tokens=pipeline["overlap_tokens"],
@@ -26,4 +28,8 @@ def load_config(config_path: Path | None = None) -> PipelineConfig:
         triage_model=triage["model"],
         max_concurrent=triage["max_concurrent"],
         max_retries=triage["max_retries"],
+        nlp_conditionality_threshold=nlp["thresholds"]["conditionality"],
+        nlp_deontic_threshold=nlp["thresholds"]["deontic"],
+        nlp_cross_reference_threshold=nlp["thresholds"]["cross_reference"],
+        nlp_jurisdiction_threshold=nlp["thresholds"]["jurisdiction"],
     )

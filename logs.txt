@@ -1,0 +1,9 @@
+for 2 CFR doc, 414 chunks were created.
+post triage -> 397 chunks were retained.
+post nlp -> 101 chunks were retained.
+classification Complete with: Classification complete:
+  conditionality_collapse: 54
+  cross_reference_overconfidence: 40
+  jurisdiction_misattribution: 5
+  temporal_reasoning_failure: 1
+  deontic_softening: 1

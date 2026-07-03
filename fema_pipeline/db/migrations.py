@@ -46,5 +46,21 @@ def run_migrations(conn: sqlite3.Connection) -> None:
 
         CREATE UNIQUE INDEX IF NOT EXISTS uq_nlp_chunk_scorer
             ON nlp_results (chunk_id, scorer);
+
+        CREATE TABLE IF NOT EXISTS classification_results (
+            id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+            chunk_id            INTEGER NOT NULL REFERENCES chunks(id) ON DELETE CASCADE,
+            model_used          TEXT    NOT NULL,
+            vulnerability_class TEXT    NOT NULL,
+            confidence          REAL    NOT NULL,
+            explanation         TEXT    NOT NULL,
+            scenario_question   TEXT    NOT NULL,
+            scenario_quote      TEXT    NOT NULL,
+            raw_response        TEXT    NOT NULL,
+            classified_at       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+        );
+
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_classification_chunk_id
+            ON classification_results (chunk_id);
     """)
     conn.commit()

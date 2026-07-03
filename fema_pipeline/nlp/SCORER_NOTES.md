@@ -124,3 +124,33 @@ classification prompt.
 - The `flagged_scorers` list in the composite detail JSON is the intended input
   to the LLM classification prompt — it tells the model which vulnerability
   classes to focus on rather than running a full 6-class prompt on every chunk.
+
+---
+
+## NLP Coverage Gap
+
+The NLP engine only provides signal for 4 of the 6 vulnerability classes:
+
+| Vulnerability Class             | NLP Scorer Proxy        |
+|---------------------------------|-------------------------|
+| conditionality_collapse         | conditionality_scorer   |
+| jurisdiction_misattribution     | jurisdiction_scorer     |
+| cross_reference_overconfidence  | cross_reference_scorer  |
+| deontic_softening               | deontic_scorer          |
+| temporal_reasoning_failure      | **none**                |
+| hallucination_specificity       | **none**                |
+
+**Consequence:** Chunks that are only vulnerable to `temporal_reasoning_failure`
+or `hallucination_specificity` may score below the composite discard threshold
+and never reach the LLM classification pass. This is a known blind spot.
+
+**Mitigation options (not yet implemented):**
+- Add a temporal scorer: regex for date/deadline patterns (`within \d+ days`,
+  `prior to`, `following the`, `upon declaration`) weighted similarly to
+  cross_reference.
+- Add a specificity scorer: detect numeric thresholds, dollar amounts, percentages,
+  named programs, and form numbers via regex. A high density of these in a chunk
+  signals hallucination risk under direct questions.
+- Until those scorers are added, the LLM classification prompt instructs the model
+  to always evaluate these two classes regardless of NLP signals, but chunks that
+  are *only* vulnerable to them may be discarded before reaching the LLM.

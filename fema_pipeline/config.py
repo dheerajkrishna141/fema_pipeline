@@ -17,8 +17,9 @@ def load_config(config_path: Path | None = None) -> PipelineConfig:
 
     pipeline = raw["pipeline"]
     triage = raw["triage"]
-
     nlp = raw["nlp"]
+    classification = raw["classification"]
+
     ceilings = nlp["normalization_ceilings"]
     weights = nlp["composite_weights"]
 
@@ -44,4 +45,7 @@ def load_config(config_path: Path | None = None) -> PipelineConfig:
         nlp_weight_jurisdiction=weights["jurisdiction"],
         nlp_composite_discard_threshold=nlp["composite_discard_threshold"],
         nlp_composite_scorer_flag_threshold=nlp["composite_scorer_flag_threshold"],
+        classification_model=classification["model"],
+        classification_max_concurrent=classification["max_concurrent"],
+        classification_max_retries=classification["max_retries"],
     )

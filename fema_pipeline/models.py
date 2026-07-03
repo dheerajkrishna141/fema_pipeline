@@ -32,6 +32,18 @@ class NlpResult:
     detail: str | None = None
 
 
+@dataclass
+class ClassificationResult:
+    chunk_id: int
+    model_used: str
+    vulnerability_class: str
+    confidence: float
+    explanation: str
+    scenario_question: str
+    scenario_quote: str
+    raw_response: str
+
+
 @dataclass(frozen=True)
 class PipelineConfig:
     chunk_size_tokens: int
@@ -55,3 +67,6 @@ class PipelineConfig:
     nlp_weight_jurisdiction: float
     nlp_composite_discard_threshold: float
     nlp_composite_scorer_flag_threshold: float
+    classification_model: str
+    classification_max_concurrent: int
+    classification_max_retries: int

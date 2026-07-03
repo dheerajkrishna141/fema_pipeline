@@ -13,7 +13,7 @@ nlp:
   thresholds:
     conditionality: 2.0
     deontic: 1.0
-    cross_reference: 2.0
+    cross_reference: 3.0
     jurisdiction: 2.0
   normalization_ceilings:
     conditionality: 5.0
@@ -25,5 +25,10 @@ nlp:
     deontic: 0.20
     cross_reference: 0.25
     jurisdiction: 0.20
-  composite_discard_threshold: 0.15
+  composite_discard_threshold: 0.45
   composite_scorer_flag_threshold: 0.40
+
+classification:
+  model: "gpt-5"
+  max_concurrent: 5
+  max_retries: 3

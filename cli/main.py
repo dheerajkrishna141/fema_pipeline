@@ -87,3 +87,38 @@ def nlp(
 
     for scorer_name, counts in stats.items():
         typer.echo(f"  {scorer_name}: {counts['flagged']}/{counts['total']} chunks flagged")
+
+
+@app.command()
+def classify(
+    config_path: Path = typer.Option(None, "--config", "-c", help="Path to config.yaml."),
+    verbose: bool = typer.Option(False, "--verbose", "-v", help="Enable debug logging."),
+) -> None:
+    """Run LLM classification on NLP-flagged chunks to assign vulnerability classes."""
+    import asyncio
+    import logging
+
+    from fema_pipeline.classification.classification_service import run_classification
+
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+    )
+
+    config = load_config(config_path)
+    conn = open_connection(config.database_path)
+    run_migrations(conn)
+
+    typer.echo(
+        f"Running classification with model={config.classification_model}, "
+        f"concurrency={config.classification_max_concurrent}"
+    )
+    stats = asyncio.run(run_classification(config, conn))
+
+    if not stats:
+        typer.echo("No chunks classified.")
+        return
+
+    typer.echo("Classification complete:")
+    for vuln_class, count in stats.items():
+        typer.echo(f"  {vuln_class}: {count}")

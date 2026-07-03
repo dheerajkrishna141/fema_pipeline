@@ -1,7 +1,9 @@
 .env
 data/pipeline.db
 data/input/
+data/
 __pycache__/
+*.db*
 *.pyc
 *.pyo
 .mypy_cache/

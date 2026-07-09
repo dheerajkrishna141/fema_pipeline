@@ -8,10 +8,7 @@ Re-tune after processing the full corpus by inspecting the `raw` field in the
 
 ## Conditionality Collapse (`conditionality_scorer.py`)
 
-**Formula:** `raw = (trigger_count × 1.0) + (max_depth × 0.3)`, cap = 5.0
-
-**Current cap:** 5.0 — based on the observation that 3–4 trigger words in a
-512-token chunk is already a very dense conditionality signal.
+**Formula:** `score = (trigger_count × 1.5) + (max_depth × 0.1)`
 
 **Tuning suggestions:**
 - If most chunks hit the cap (raw ≥ 5 frequently), lower the cap or reduce the
@@ -29,16 +26,12 @@ Re-tune after processing the full corpus by inspecting the `raw` field in the
 
 **Scorer name:** `deontic_modal`
 
-**Formula:** `score = min(total_modal_weight, cap)`, cap = 3.0
+**Formula:** `score = total_modal_weight` (sum of all modal hits × 1.0)
 
 **Uniform weight:** all modal tokens (`shall`, `must`, `will`, `should`, `may`)
 and phrases (`is/are encouraged/authorized`) weighted 1.0 each.
 
 Modal Auxiliary Verb patterns are extracted using spaCy's `token.tag_` POS tags and lemmatized to the base form. Captures both deontic hardening (dense strong mandates) and deontic softening (permissive language where obligations are expected). The LLM classification stage determines which direction the tension goes.
-
-**Current cap:** 3.0 — three modal hits in a 512-token chunk is a meaningful
-density signal. Enumeration sections with many modals will hit the cap and are
-genuinely high-signal.
 
 **Tuning suggestions:**
 - Consider adding a `mixed_modal_flag` to the detail JSON: true when both a
@@ -53,15 +46,12 @@ genuinely high-signal.
 
 ## Cross-Reference (`cross_reference_scorer.py`)
 
-**Formula:** `raw = (external_count × 1.0) + (internal_count × 0.5)`, cap = 6.0
+**Formula:** `score = (external_count × 1.0) + (internal_count × 0.5)`
 
 **External refs:** `§ N`, `N CFR N.N`, `U.S.C. § N` — weighted 1.0 each
 **Internal refs:** `pursuant to`, `as defined in`, `incorporated by reference`,
 `see also`, `in accordance with`, `subject to section/§`, `referenced in` —
 weighted 0.5 each
-
-**Current cap:** 6.0 — based on 2 external + 4 internal or 6 external being a
-saturating reference density for a 512-token chunk.
 
 **Tuning suggestions:**
 - After running more docs, check whether CFR citations cluster in certain
@@ -78,15 +68,12 @@ saturating reference density for a 512-token chunk.
 
 ## Jurisdiction Misattribution (`jurisdiction_scorer.py`)
 
-**Formula:** `raw = distinct_tier_count × (distinct_tier_count - 1)`, cap = 6.0
+**Formula:** `score = distinct_tier_count × (distinct_tier_count - 1)`
 
 **Tier map:** federal (FEMA, SBA, HUD), state (state, territory, SLTT),
 tribal (tribe, tribal government, Indian tribe), local (local government,
 municipality, county, city), applicant (subrecipient, recipient, applicant,
 eligible entity)
-
-**Current cap:** 6.0 — 3 distinct tiers produce raw=6, which is already a very
-strong jurisdiction mixing signal. 4 tiers would give raw=12, well above cap.
 
 **Tuning suggestions:**
 - The EntityRuler uses simple string patterns. Terms like `"local"` and `"state"`

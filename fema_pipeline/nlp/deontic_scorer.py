@@ -24,7 +24,6 @@ _PHRASE_WEIGHTS: list[tuple[str, float]] = [
 ]
 
 _SCORER_NAME = "deontic_modal"
-_CAP = 999.0
 
 
 def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
@@ -46,10 +45,9 @@ def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
             total_weight += weight * count
             modal_hits[phrase] = count
 
-    score = min(total_weight, _CAP)
-    detail = {"modal_hits": modal_hits, "total_weight": total_weight, "cap": _CAP}
-    log.debug("deontic: modal_hits=%s total_weight=%.2f score=%.3f", modal_hits, total_weight, score)
-    return score, detail
+    detail = {"modal_hits": modal_hits, "total_weight": total_weight}
+    log.debug("deontic: modal_hits=%s total_weight=%.2f", modal_hits, total_weight)
+    return total_weight, detail
 
 
 def score(text: str, nlp: spacy.language.Language) -> tuple[float, str]:

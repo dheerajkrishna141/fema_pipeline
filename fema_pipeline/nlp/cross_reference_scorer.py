@@ -29,23 +29,19 @@ _INTERNAL_PATTERN = re.compile(
 )
 
 _SCORER_NAME = "cross_reference"
-_CAP = 999.0
 
 
 def score(text: str) -> tuple[float, str]:
     external_matches = _EXTERNAL_PATTERN.findall(text)
     internal_matches = _INTERNAL_PATTERN.findall(text)
 
-    raw = len(external_matches) * 1.0 + len(internal_matches) * 0.5
-    score = min(raw, _CAP)
+    raw_score = len(external_matches) * 1.0 + len(internal_matches) * 0.5
     detail = {
         "external": external_matches,
         "internal": [m.strip() for m in internal_matches],
-        "raw": raw,
-        "cap": _CAP,
     }
-    log.debug("cross_reference: external=%s internal=%s raw=%.3f score=%.3f", external_matches, [m.strip() for m in internal_matches], raw, score)
-    return score, json.dumps(detail)
+    log.debug("cross_reference: external=%s internal=%s score=%.3f", external_matches, [m.strip() for m in internal_matches], raw_score)
+    return raw_score, json.dumps(detail)
 
 
 SCORER_NAME = _SCORER_NAME

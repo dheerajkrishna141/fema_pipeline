@@ -37,8 +37,6 @@ _JURISDICTION_TIERS: dict[str, str] = {
 }
 
 _SCORER_NAME = "jurisdiction"
-_CAP = 999.0
-
 _RULER_NAME = "jurisdiction_ruler"
 
 
@@ -69,10 +67,9 @@ def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
                 entities_found.append(ent.text)
 
     distinct_tier_count = len(tiers_found)
-    raw = float(distinct_tier_count * (distinct_tier_count - 1))
-    score = min(raw, _CAP)
-    detail = {"tiers": sorted(tiers_found), "entities": entities_found, "raw": raw, "cap": _CAP}
-    log.debug("jurisdiction: tiers=%s entities=%s distinct_tiers=%d raw=%.3f score=%.3f", sorted(tiers_found), entities_found, distinct_tier_count, raw, score)
+    score = float(distinct_tier_count * (distinct_tier_count - 1))
+    detail = {"tiers": sorted(tiers_found), "entities": entities_found}
+    log.debug("jurisdiction: tiers=%s entities=%s distinct_tiers=%d score=%.3f", sorted(tiers_found), entities_found, distinct_tier_count, score)
     return score, detail
 
 

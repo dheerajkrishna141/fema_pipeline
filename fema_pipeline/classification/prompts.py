@@ -38,9 +38,10 @@ _SCORER_TO_CLASS: dict[str, str] = {
     "deontic_modal": "deontic_softening",
     "cross_reference": "cross_reference_overconfidence",
     "jurisdiction": "jurisdiction_misattribution",
+    "temporal": "temporal_reasoning_failure",
 }
 
-_ALWAYS_CONSIDER = ["temporal_reasoning_failure", "hallucination_specificity"]
+_ALWAYS_CONSIDER = ["hallucination_specificity"]
 
 
 def make_user_prompt(chunk_text: str, flagged_scorers: list[str]) -> str:

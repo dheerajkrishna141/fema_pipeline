@@ -89,37 +89,37 @@ eligible entity)
 
 ---
 
-## Composite Score (`composite_scorer.py`)
+## Temporal (`temporal_scorer.py`)
 
-**Formula:** weighted sum of normalized individual scores (each capped at
-scorer ceiling then divided by ceiling to produce 0–1).
+**Formula:** `score = num_time_spans + deadline_phrases + phase_terms`
 
-**Current weights:** conditionality=0.35, deontic=0.20, cross_reference=0.25,
-jurisdiction=0.20
+**Signal 1 — NUM + time unit (spaCy):** any token with `pos_ == "NUM"` immediately
+followed by a time unit lemma (`day`, `week`, `month`, `year`, `hour`, `minute`).
+Catches both digit form (`30 days`) and word form (`thirty days`).
 
-**Discard threshold:** 0.15 — chunks below this are not forwarded to the LLM
-classification pass. Chosen conservatively; tune upward if too many low-signal
-chunks are passing through.
+**Signal 2 — Deadline phrases (regex):** fixed constructions like `no later than`,
+`prior to`, `upon declaration/approval/closeout`, `within N days of`,
+`following the disaster`, etc.
 
-**Scorer flag threshold:** 0.40 normalized — a scorer above this is listed in
-`flagged_scorers` in the detail JSON, which will be used as a hint in the LLM
-classification prompt.
+**Signal 3 — Phase terms (regex):** FEMA operational phase vocabulary:
+`incident period`, `performance period`, `emergency declaration`, `closeout`,
+`recovery phase`, `post-disaster`, `period of availability`, etc.
+
+**Threshold:** 1.0 — any single hit flags the chunk. Cast wide first; tune upward
+after inspecting the corpus distribution.
 
 **Tuning suggestions:**
-- After running the full corpus, plot the histogram of composite scores. If the
-  distribution is bimodal, the discard threshold should sit in the valley.
-- If conditionality dominates (high weight + high raw scores), consider dropping
-  its weight to 0.25 and redistributing to jurisdiction (0.25) which is more
-  discriminating across FEMA docs.
-- The `flagged_scorers` list in the composite detail JSON is the intended input
-  to the LLM classification prompt — it tells the model which vulnerability
-  classes to focus on rather than running a full 6-class prompt on every chunk.
+- If too many non-gating mentions of phase terms are flagging (e.g. definitional
+  chunks like "the incident period is defined as..."), add a dependency check:
+  require the phase term to be governed by a temporal preposition (`during`,
+  `within`, `after`) before counting it.
+- Extend `_PHASE_PATTERN` with terms found in newly added documents.
 
 ---
 
 ## NLP Coverage Gap
 
-The NLP engine only provides signal for 4 of the 6 vulnerability classes:
+The NLP engine provides signal for 5 of the 6 vulnerability classes:
 
 | Vulnerability Class             | NLP Scorer Proxy        |
 |---------------------------------|-------------------------|
@@ -127,20 +127,14 @@ The NLP engine only provides signal for 4 of the 6 vulnerability classes:
 | jurisdiction_misattribution     | jurisdiction_scorer     |
 | cross_reference_overconfidence  | cross_reference_scorer  |
 | deontic_softening               | deontic_scorer          |
-| temporal_reasoning_failure      | **none**                |
+| temporal_reasoning_failure      | temporal_scorer         |
 | hallucination_specificity       | **none**                |
 
-**Consequence:** Chunks that are only vulnerable to `temporal_reasoning_failure`
-or `hallucination_specificity` may score below the composite discard threshold
-and never reach the LLM classification pass. This is a known blind spot.
+**Remaining blind spot:** chunks only vulnerable to `hallucination_specificity`
+may not be flagged by any scorer and will not reach the LLM classification pass.
+The LLM classification prompt instructs the model to always evaluate this class,
+but only for chunks that reached it via another scorer firing.
 
-**Mitigation options (not yet implemented):**
-- Add a temporal scorer: regex for date/deadline patterns (`within \d+ days`,
-  `prior to`, `following the`, `upon declaration`) weighted similarly to
-  cross_reference.
-- Add a specificity scorer: detect numeric thresholds, dollar amounts, percentages,
-  named programs, and form numbers via regex. A high density of these in a chunk
-  signals hallucination risk under direct questions.
-- Until those scorers are added, the LLM classification prompt instructs the model
-  to always evaluate these two classes regardless of NLP signals, but chunks that
-  are *only* vulnerable to them may be discarded before reaching the LLM.
+**Mitigation (not yet implemented):** add a specificity scorer — detect numeric
+thresholds, dollar amounts, percentages, named programs, and form numbers via
+regex. A high density of these signals hallucination risk under direct questions.

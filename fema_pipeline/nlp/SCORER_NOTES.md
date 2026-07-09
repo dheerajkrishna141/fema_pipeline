@@ -27,21 +27,24 @@ Re-tune after processing the full corpus by inspecting the `raw` field in the
 
 ## Deontic Modal (`deontic_scorer.py`)
 
-**Formula:** `raw = total_modal_weight / sentence_count`, cap = 3.0
+**Scorer name:** `deontic_modal`
 
-**Weight ladder:** `shall/must=1.0`, `will=0.8`, `should=0.5`, `may=0.3`,
-`is/are encouraged/authorized=0.2`
+**Formula:** `score = min(total_modal_weight, cap)`, cap = 3.0
 
-**Current cap:** 3.0 — a chunk averaging 3 weighted modals per sentence is
-saturated. Regulatory text rarely exceeds this outside enumeration sections.
+**Uniform weight:** all modal tokens (`shall`, `must`, `will`, `should`, `may`)
+and phrases (`is/are encouraged/authorized`) weighted 1.0 each.
+
+Modal Auxiliary Verb patterns are extracted using spaCy's `token.tag_` POS tags and lemmatized to the base form. Captures both deontic hardening (dense strong mandates) and deontic softening (permissive language where obligations are expected). The LLM classification stage determines which direction the tension goes.
+
+**Current cap:** 3.0 — three modal hits in a 512-token chunk is a meaningful
+density signal. Enumeration sections with many modals will hit the cap and are
+genuinely high-signal.
 
 **Tuning suggestions:**
-- Watch for enumeration chunks (e.g. lists of "shall" requirements) — these will
-  hit the cap and are genuinely high-signal, so the cap may be appropriate.
-- Consider adding a `downshift_flag` to the detail JSON: true when both a
-  strong modal (weight ≥ 0.8) and a weak modal (weight ≤ 0.3) appear in the
-  same chunk. This is the deontic softening pattern — `shall` and `may` in the
-  same chunk means the LLM must disambiguate obligation vs permission.
+- Consider adding a `mixed_modal_flag` to the detail JSON: true when both a
+  strong modal (`shall`, `must`) and a weak modal (`may`, `should`) appear in
+  the same chunk. This surfaces the classic softening pattern directly to the
+  LLM classification prompt without changing the score.
 - If deontic scores are uniformly high across all chunks (regulatory text is
   modal-heavy), lower the composite weight from 0.20 to 0.15 and raise
   conditionality or jurisdiction weights instead.

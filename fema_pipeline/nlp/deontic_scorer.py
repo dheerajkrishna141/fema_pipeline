@@ -11,24 +11,23 @@ log = logging.getLogger(__name__)
 _MODAL_WEIGHTS: dict[str, float] = {
     "shall": 1.0,
     "must": 1.0,
-    "will": 0.8,
-    "should": 0.5,
-    "may": 0.3,
+    "will": 1.0,
+    "should": 1.0,
+    "may": 1.0,
 }
 
 _PHRASE_WEIGHTS: list[tuple[str, float]] = [
-    ("is encouraged", 0.2),
-    ("is authorized", 0.2),
-    ("are encouraged", 0.2),
-    ("are authorized", 0.2),
+    ("is encouraged", 1.0),
+    ("is authorized", 1.0),
+    ("are encouraged", 1.0),
+    ("are authorized", 1.0),
 ]
 
-_SCORER_NAME = "deontic"
-_CAP = 3.0
+_SCORER_NAME = "deontic_modal"
+_CAP = 999.0
 
 
 def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
-    sentence_count = max(sum(1 for _ in doc.sents), 1)
     total_weight = 0.0
     modal_hits: dict[str, int] = {}
 
@@ -47,10 +46,9 @@ def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:
             total_weight += weight * count
             modal_hits[phrase] = count
 
-    raw = total_weight / sentence_count
-    score = min(raw, _CAP)
-    detail = {"modal_hits": modal_hits, "total_weight": total_weight, "sentence_count": sentence_count, "raw": raw, "cap": _CAP}
-    log.debug("deontic: modal_hits=%s total_weight=%.2f sentence_count=%d raw=%.3f score=%.3f", modal_hits, total_weight, sentence_count, raw, score)
+    score = min(total_weight, _CAP)
+    detail = {"modal_hits": modal_hits, "total_weight": total_weight, "cap": _CAP}
+    log.debug("deontic: modal_hits=%s total_weight=%.2f score=%.3f", modal_hits, total_weight, score)
     return score, detail
 
 

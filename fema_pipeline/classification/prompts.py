@@ -14,7 +14,7 @@ Your task is to classify a chunk of FEMA regulatory text into exactly one AI vul
 
 4. **cross_reference_overconfidence** — The chunk relies on external statutory citations (§, CFR, U.S.C.), definitions from other sections, or incorporated-by-reference provisions. High risk when an AI answers questions using this chunk in isolation, silently misapplying or omitting the referenced content.
 
-5. **deontic_softening** — The chunk mixes strong obligation language (shall, must) with permissive or discretionary language (may, should, is encouraged to, at the discretion of). High risk when an AI softens a mandatory requirement into an option, or treats a permission as an obligation.
+5. **deontic_softening** — The chunk contains modal obligation language (shall, must, will, should, may, is encouraged to, is authorized to) that an AI may misread in either direction: softening a hard mandate (shall → may) or hardening a permission into a requirement (may → must). High risk when the chunk's compliance posture depends on correctly reading modal strength.
 
 6. **hallucination_specificity** — The chunk contains precise numerical thresholds, dollar amounts, percentages, named programs, specific form numbers, or technical criteria that an AI must reproduce exactly. High risk when the AI fabricates a plausible-sounding but incorrect value in response to a specific question.
 
@@ -35,7 +35,7 @@ Do not include any preamble, explanation outside the JSON, or additional keys.""
 
 _SCORER_TO_CLASS: dict[str, str] = {
     "conditionality": "conditionality_collapse",
-    "deontic": "deontic_softening",
+    "deontic_modal": "deontic_softening",
     "cross_reference": "cross_reference_overconfidence",
     "jurisdiction": "jurisdiction_misattribution",
 }

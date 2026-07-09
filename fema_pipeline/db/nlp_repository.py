@@ -47,17 +47,6 @@ def insert_nlp_result(conn: sqlite3.Connection, result: NlpResult) -> None:
     conn.commit()
 
 
-def get_scorer_scores_for_chunk(conn: sqlite3.Connection, chunk_id: int) -> dict[str, float]:
-    """Return {scorer_name: score} for all individual scorer rows for a chunk."""
-    rows = conn.execute(
-        """
-        SELECT scorer, score FROM nlp_results
-        WHERE chunk_id = ? AND scorer != 'composite'
-        """,
-        (chunk_id,),
-    ).fetchall()
-    return {row["scorer"]: row["score"] for row in rows}
-
 
 def get_nlp_stats(conn: sqlite3.Connection) -> dict[str, dict[str, int]]:
     rows = conn.execute(

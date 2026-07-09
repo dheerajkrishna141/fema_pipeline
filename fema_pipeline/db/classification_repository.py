@@ -1,20 +1,18 @@
 from __future__ import annotations
 
-import json
 import sqlite3
 
 from fema_pipeline.models import ClassificationResult
 
 
-def get_unclassified_composite_flagged_chunk_ids(conn: sqlite3.Connection) -> list[int]:
-    """Return chunk IDs that passed the composite NLP threshold but have no classification yet."""
+def get_unclassified_nlp_flagged_chunk_ids(conn: sqlite3.Connection) -> list[int]:
+    """Return chunk IDs where any individual NLP scorer flagged, with no classification yet."""
     rows = conn.execute(
         """
-        SELECT nr.chunk_id
+        SELECT DISTINCT nr.chunk_id
         FROM nlp_results nr
         LEFT JOIN classification_results cr ON cr.chunk_id = nr.chunk_id
-        WHERE nr.scorer = 'composite'
-          AND nr.flagged = 1
+        WHERE nr.flagged = 1
           AND cr.chunk_id IS NULL
         ORDER BY nr.chunk_id ASC
         """
@@ -22,24 +20,25 @@ def get_unclassified_composite_flagged_chunk_ids(conn: sqlite3.Connection) -> li
     return [row["chunk_id"] for row in rows]
 
 
-def get_chunk_with_composite_detail(
+def get_chunk_with_flagged_scorers(
     conn: sqlite3.Connection, chunk_id: int
 ) -> tuple[str, list[str]]:
-    """Return (chunk_text, flagged_scorers) for a chunk. Parses flagged_scorers from composite detail JSON."""
-    row = conn.execute(
+    """Return (chunk_text, flagged_scorer_names) for a chunk."""
+    text_row = conn.execute(
+        "SELECT text FROM chunks WHERE id = ?", (chunk_id,)
+    ).fetchone()
+    if text_row is None:
+        raise ValueError(f"No chunk found with id={chunk_id}")
+    scorer_rows = conn.execute(
         """
-        SELECT c.text, nr.detail
-        FROM chunks c
-        JOIN nlp_results nr ON nr.chunk_id = c.id AND nr.scorer = 'composite'
-        WHERE c.id = ?
+        SELECT scorer FROM nlp_results
+        WHERE chunk_id = ? AND flagged = 1
+        ORDER BY scorer ASC
         """,
         (chunk_id,),
-    ).fetchone()
-    if row is None:
-        raise ValueError(f"No composite NLP result found for chunk_id={chunk_id}")
-    detail = json.loads(row["detail"]) if row["detail"] else {}
-    flagged_scorers: list[str] = detail.get("flagged_scorers", [])
-    return str(row["text"]), flagged_scorers
+    ).fetchall()
+    flagged_scorers = [row["scorer"] for row in scorer_rows]
+    return str(text_row["text"]), flagged_scorers
 
 
 def insert_classification_result(

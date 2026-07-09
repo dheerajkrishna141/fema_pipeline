@@ -8,20 +8,20 @@ import spacy
 from fema_pipeline.db import nlp_repository
 from fema_pipeline.models import NlpResult, PipelineConfig
 
-log = logging.getLogger(__name__)
 from fema_pipeline.nlp import (
-    composite_scorer,
     conditionality_scorer,
     cross_reference_scorer,
     deontic_scorer,
     jurisdiction_scorer,
 )
 
-_SCORERS: list[tuple[str, float | None]] = [
-    (conditionality_scorer.SCORER_NAME, None),
-    (deontic_scorer.SCORER_NAME, None),
-    (cross_reference_scorer.SCORER_NAME, None),
-    (jurisdiction_scorer.SCORER_NAME, None),
+log = logging.getLogger(__name__)
+
+_SCORERS: list[str] = [
+    conditionality_scorer.SCORER_NAME,
+    deontic_scorer.SCORER_NAME,
+    cross_reference_scorer.SCORER_NAME,
+    jurisdiction_scorer.SCORER_NAME,
 ]
 
 
@@ -51,7 +51,7 @@ def run_nlp(config: PipelineConfig, conn: sqlite3.Connection) -> dict[str, dict[
     nlp = spacy.load("en_core_web_sm")
     jurisdiction_scorer.build_nlp(nlp)
 
-    for scorer_name, _ in _SCORERS:
+    for scorer_name in _SCORERS:
         threshold = _threshold(scorer_name, config)
         chunk_ids = nlp_repository.get_unscored_relevant_chunk_ids(conn, scorer_name)
         log.info("scorer=%s threshold=%.2f chunks_to_score=%d", scorer_name, threshold, len(chunk_ids))
@@ -75,36 +75,7 @@ def run_nlp(config: PipelineConfig, conn: sqlite3.Connection) -> dict[str, dict[
                 ),
             )
 
-    _run_composite_pass(config, conn)
-
     stats = nlp_repository.get_nlp_stats(conn)
     for scorer_name, counts in stats.items():
         log.info("scorer=%s flagged=%d/%d", scorer_name, counts["flagged"], counts["total"])
     return stats
-
-
-def _run_composite_pass(config: PipelineConfig, conn: sqlite3.Connection) -> None:
-    chunk_ids = nlp_repository.get_unscored_relevant_chunk_ids(conn, composite_scorer.SCORER_NAME)
-    log.info(
-        "scorer=%s discard_threshold=%.2f chunks_to_score=%d",
-        composite_scorer.SCORER_NAME, config.nlp_composite_discard_threshold, len(chunk_ids),
-    )
-
-    for chunk_id in chunk_ids:
-        raw_scores = nlp_repository.get_scorer_scores_for_chunk(conn, chunk_id)
-        composite, detail = composite_scorer.score(raw_scores, config)
-        flagged = composite >= config.nlp_composite_discard_threshold
-        log.debug(
-            "scorer=%s chunk_id=%d composite=%.4f flagged=%s",
-            composite_scorer.SCORER_NAME, chunk_id, composite, flagged,
-        )
-        nlp_repository.insert_nlp_result(
-            conn,
-            NlpResult(
-                chunk_id=chunk_id,
-                scorer=composite_scorer.SCORER_NAME,
-                score=composite,
-                flagged=flagged,
-                detail=detail,
-            ),
-        )

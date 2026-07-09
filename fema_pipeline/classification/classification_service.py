@@ -18,7 +18,7 @@ async def _classify_chunk(
     conn: sqlite3.Connection,
     semaphore: asyncio.Semaphore,
 ) -> bool:
-    chunk_text, flagged_scorers = classification_repository.get_chunk_with_composite_detail(
+    chunk_text, flagged_scorers = classification_repository.get_chunk_with_flagged_scorers(
         conn, chunk_id
     )
     messages = [
@@ -46,7 +46,7 @@ async def _classify_chunk(
 async def run_classification(
     config: PipelineConfig, conn: sqlite3.Connection
 ) -> dict[str, int]:
-    chunk_ids = classification_repository.get_unclassified_composite_flagged_chunk_ids(conn)
+    chunk_ids = classification_repository.get_unclassified_nlp_flagged_chunk_ids(conn)
     log.info(
         "classification model=%s concurrency=%d chunks_to_classify=%d",
         config.classification_model, config.classification_max_concurrent, len(chunk_ids),

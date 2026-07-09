@@ -14,7 +14,7 @@ _TRIGGER_LEMMAS = {
 }
 
 _SCORER_NAME = "conditionality"
-_CAP = 5.0
+_CAP = 999.0
 
 
 def _score_doc(doc: Doc) -> tuple[float, dict[str, object]]:

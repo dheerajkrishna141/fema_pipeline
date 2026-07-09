@@ -29,7 +29,7 @@ _INTERNAL_PATTERN = re.compile(
 )
 
 _SCORER_NAME = "cross_reference"
-_CAP = 6.0
+_CAP = 999.0
 
 
 def score(text: str) -> tuple[float, str]:

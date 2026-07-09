@@ -37,7 +37,7 @@ _JURISDICTION_TIERS: dict[str, str] = {
 }
 
 _SCORER_NAME = "jurisdiction"
-_CAP = 6.0
+_CAP = 999.0
 
 _RULER_NAME = "jurisdiction_ruler"
 

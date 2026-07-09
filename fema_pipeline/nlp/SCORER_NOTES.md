@@ -117,9 +117,42 @@ after inspecting the corpus distribution.
 
 ---
 
-## NLP Coverage Gap
+## Specificity (`specificity_scorer.py`)
 
-The NLP engine provides signal for 5 of the 6 vulnerability classes:
+**Formula:** `score = numeric_hits + identifier_hits + specificity_gap_hits`
+
+**Signal 1 — Numeric thresholds (regex):** dollar amounts, percentages, word-form
+percents, measurements with units (`square feet`, `acres`, `dwelling units`), and
+bounded expressions (`not to exceed $X`, `at least N%`).
+
+**Signal 2 — Technical identifiers (regex):** FEMA form numbers, SF- forms, OMB
+control numbers, program acronyms (`BRIC`, `HMGP`, `NFIP`, `CDBG-DR`), category
+designators (`Category A–G`), engineering standards (`ASCE 7`, `IBC`), and
+Stafford Act section references.
+
+**Signal 3 — Specificity gap phrases (regex with negative lookahead):** presupposing
+language that implies a precise value exists but doesn't state it: `shall not
+exceed` (only when NOT followed by `$`, a digit, or `§`), `as determined by`,
+`as established in`, `applicable threshold/limit/rate`, `current published rates`,
+etc. The negative lookahead excludes cases where the phrase is immediately resolved
+by a numeric value or citation — those are self-contained and captured by Signal 1
+or `cross_reference_scorer`.
+
+**Threshold:** 1.0 — any single hit flags the chunk. Regulatory text is
+number-dense so expect high flag rates; tune upward after corpus inspection.
+
+**Tuning suggestions:**
+- If numeric_hits dominate and most chunks flag on Signal 1 alone, raise the
+  threshold to 2.0 or 3.0 to require denser specificity signals.
+- Signal 3 gap phrases are the highest-precision signal for the actual
+  hallucination failure mode — consider weighting them higher once you have
+  corpus data to calibrate against.
+
+---
+
+## NLP Coverage
+
+All six vulnerability classes now have NLP scorer proxies:
 
 | Vulnerability Class             | NLP Scorer Proxy        |
 |---------------------------------|-------------------------|
@@ -128,13 +161,4 @@ The NLP engine provides signal for 5 of the 6 vulnerability classes:
 | cross_reference_overconfidence  | cross_reference_scorer  |
 | deontic_softening               | deontic_scorer          |
 | temporal_reasoning_failure      | temporal_scorer         |
-| hallucination_specificity       | **none**                |
-
-**Remaining blind spot:** chunks only vulnerable to `hallucination_specificity`
-may not be flagged by any scorer and will not reach the LLM classification pass.
-The LLM classification prompt instructs the model to always evaluate this class,
-but only for chunks that reached it via another scorer firing.
-
-**Mitigation (not yet implemented):** add a specificity scorer — detect numeric
-thresholds, dollar amounts, percentages, named programs, and form numbers via
-regex. A high density of these signals hallucination risk under direct questions.
+| hallucination_specificity       | specificity_scorer      |

@@ -13,6 +13,7 @@ from fema_pipeline.nlp import (
     cross_reference_scorer,
     deontic_scorer,
     jurisdiction_scorer,
+    specificity_scorer,
     temporal_scorer,
 )
 
@@ -24,6 +25,7 @@ _SCORERS: list[str] = [
     cross_reference_scorer.SCORER_NAME,
     jurisdiction_scorer.SCORER_NAME,
     temporal_scorer.SCORER_NAME,
+    specificity_scorer.SCORER_NAME,
 ]
 
 
@@ -34,6 +36,7 @@ def _threshold(scorer_name: str, config: PipelineConfig) -> float:
         cross_reference_scorer.SCORER_NAME: config.nlp_cross_reference_threshold,
         jurisdiction_scorer.SCORER_NAME: config.nlp_jurisdiction_threshold,
         temporal_scorer.SCORER_NAME: config.nlp_temporal_threshold,
+        specificity_scorer.SCORER_NAME: config.nlp_specificity_threshold,
     }
     return mapping[scorer_name]
 
@@ -49,6 +52,8 @@ def _score_chunk(scorer_name: str, text: str, nlp: spacy.language.Language) -> t
         return jurisdiction_scorer.score(text, nlp)
     if scorer_name == temporal_scorer.SCORER_NAME:
         return temporal_scorer.score(text, nlp)
+    if scorer_name == specificity_scorer.SCORER_NAME:
+        return specificity_scorer.score(text)
     raise ValueError(f"Unknown scorer: {scorer_name}")
 
 

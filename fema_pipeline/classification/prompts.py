@@ -39,30 +39,22 @@ _SCORER_TO_CLASS: dict[str, str] = {
     "cross_reference": "cross_reference_overconfidence",
     "jurisdiction": "jurisdiction_misattribution",
     "temporal": "temporal_reasoning_failure",
+    "specificity": "hallucination_specificity",
 }
-
-_ALWAYS_CONSIDER = ["hallucination_specificity"]
-
 
 def make_user_prompt(chunk_text: str, flagged_scorers: list[str]) -> str:
     mapped = [_SCORER_TO_CLASS[s] for s in flagged_scorers if s in _SCORER_TO_CLASS]
 
     if mapped:
-        primary_hint = (
+        hint = (
             f"NLP pre-screening flagged this chunk for: {', '.join(mapped)}.\n"
             f"Evaluate these classes first, but do not ignore the others."
         )
     else:
-        primary_hint = "No NLP pre-screening signals. Evaluate all six classes."
-
-    always_note = (
-        f"Also always evaluate: {', '.join(_ALWAYS_CONSIDER)} "
-        f"(these have no NLP proxy — judge from text alone)."
-    )
+        hint = "No NLP pre-screening signals. Evaluate all six classes."
 
     return (
-        f"{primary_hint}\n"
-        f"{always_note}\n\n"
+        f"{hint}\n\n"
         f"Classify the following regulatory chunk:\n\n"
         f"{chunk_text}"
     )

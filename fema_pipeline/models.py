@@ -58,6 +58,7 @@ class PipelineConfig:
     nlp_cross_reference_threshold: float
     nlp_jurisdiction_threshold: float
     nlp_temporal_threshold: float
+    nlp_specificity_threshold: float
     classification_model: str
     classification_max_concurrent: int
     classification_max_retries: int

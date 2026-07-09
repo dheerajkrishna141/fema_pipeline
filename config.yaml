@@ -16,6 +16,7 @@ nlp:
     cross_reference: 3.0
     jurisdiction: 2.0
     temporal: 1.0
+    specificity: 1.0
 
 classification:
   model: "gpt-5"

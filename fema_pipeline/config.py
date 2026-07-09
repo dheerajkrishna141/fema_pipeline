@@ -33,6 +33,7 @@ def load_config(config_path: Path | None = None) -> PipelineConfig:
         nlp_cross_reference_threshold=nlp["thresholds"]["cross_reference"],
         nlp_jurisdiction_threshold=nlp["thresholds"]["jurisdiction"],
         nlp_temporal_threshold=nlp["thresholds"]["temporal"],
+        nlp_specificity_threshold=nlp["thresholds"]["specificity"],
         classification_model=classification["model"],
         classification_max_concurrent=classification["max_concurrent"],
         classification_max_retries=classification["max_retries"],

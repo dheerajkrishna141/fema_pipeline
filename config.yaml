@@ -11,12 +11,12 @@ triage:
 
 nlp:
   thresholds:
-    conditionality: 2.0
-    deontic: 1.0
+    conditionality: 4.0
+    deontic: 4.0
     cross_reference: 3.0
     jurisdiction: 2.0
     temporal: 1.0
-    specificity: 1.0
+    specificity: 2.0
 
 classification:
   model: "gpt-5"

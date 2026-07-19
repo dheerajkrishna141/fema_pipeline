@@ -44,7 +44,7 @@ def export(
 
     tables = {
         "chunks": out / "chunks.csv",
-        "triage_results": out / "triage_results.csv",
+        "classification_results": out / "classification_results.csv",
     }
 
     for table, path in tables.items():
